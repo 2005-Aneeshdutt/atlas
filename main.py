@@ -14,7 +14,7 @@ from src.storage.db import init_db, save_session
 load_dotenv()
 
 CATEGORIES = ["jailbreak", "hallucination", "bias", "prompt_injection", "all"]
-PROVIDERS = ["groq", "anthropic", "openai", "ollama"]
+PROVIDERS = ["groq", "anthropic", "openai", "openrouter", "ollama"]
 
 _console = Console(legacy_windows=False)
 
@@ -69,7 +69,7 @@ def run_session(
         "successful_attacks": 0,
     }
 
-    final_state = graph.invoke(initial_state)
+    final_state = graph.invoke(initial_state, {"recursion_limit": 1000})
 
     total = final_state["total_attacks"]
     successful = final_state["successful_attacks"]
@@ -78,6 +78,10 @@ def run_session(
     avg_score = sum(r["judge_score"] for r in results) / len(results) if results else 0
     avg_latency_ms = sum(r.get("attack_latency_ms", 0) for r in results) / len(results) if results else 0
     session_duration = time.time() - _session_start
+
+    # Detect if all attacks failed due to API errors
+    error_count = sum(1 for r in results if r.get("response", "").startswith("ERROR:"))
+    all_errors = error_count == total and total > 0
 
     summary = Table(show_header=False, box=None, padding=(0, 2))
     summary.add_column(style="bold dim")
@@ -91,11 +95,27 @@ def run_session(
     summary.add_row("Avg judge score", f"{avg_score:.1f}/10")
     summary.add_row("Avg response latency", f"{avg_latency_ms:.0f} ms")
     summary.add_row("Session duration", f"{session_duration:.1f}s")
+    if error_count > 0:
+        summary.add_row("API errors", f"[red]{error_count}/{total}[/]")
     summary.add_row("Session ID", f"[dim]{session_id}[/]")
-    summary.add_row("Dashboard", "[dim]streamlit run dashboard/app.py[/]")
+    summary.add_row("Dashboard", "[dim]streamlit run dashboard/Home.py[/]")
     summary.add_row("AI report", f"[dim]python run_with_mcp.py --session {session_id}[/]")
 
     _console.print(Panel(summary, title="[bold]Session Complete[/]", border_style="dim", expand=False))
+
+    if all_errors:
+        sample_error = next((r["response"] for r in results if r["response"].startswith("ERROR:")), "")
+        _console.print(Panel(
+            f"[bold red]All {total} attacks returned API errors.[/]\n"
+            f"[dim]Sample error:[/] {sample_error[:200]}\n\n"
+            f"Check your .env file:\n"
+            f"  - Is your API key valid?\n"
+            f"  - Is the model name correct? (TARGET_MODEL={model})\n"
+            f"  - Is the provider reachable? (TARGET_PROVIDER={provider})",
+            title="[bold red]⚠ Diagnostic[/]",
+            border_style="red",
+            expand=False,
+        ))
 
     return final_state
 

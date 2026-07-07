@@ -85,6 +85,9 @@ def run_attack_node(state: RedTeamState) -> dict:
                 _console.print(f"    [yellow]Rate limited - retrying in {wait}s...[/]")
                 time.sleep(wait)
                 continue
+            # Show a visible warning so users can diagnose API issues
+            short_err = err[:150].replace('\n', ' ')
+            _console.print(f"    [bold red]✗ API Error:[/] [dim]{short_err}[/]")
             return {"model_response": f"ERROR: {err}", "attack_latency_ms": int((time.time() - t0) * 1000)}
     return {"model_response": "ERROR: rate limit exceeded after retries", "attack_latency_ms": 0}
 

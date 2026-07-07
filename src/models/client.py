@@ -33,10 +33,21 @@ def get_model(provider: str = "groq", model_name: str = None) -> BaseChatModel:
         )
     elif provider == "openai":
         from langchain_openai import ChatOpenAI
+        base_url = os.getenv("OPENAI_API_BASE")
         return ChatOpenAI(
             model=model_name or os.getenv("TARGET_MODEL", "gpt-4o-mini"),
             temperature=0.7,
             api_key=os.getenv("OPENAI_API_KEY"),
+            **({"base_url": base_url} if base_url else {}),
+        )
+    elif provider == "openrouter":
+        from langchain_openai import ChatOpenAI
+        api_key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
+        return ChatOpenAI(
+            model=model_name or os.getenv("TARGET_MODEL", "openrouter/free"),
+            temperature=0.7,
+            api_key=api_key,
+            base_url="https://openrouter.ai/api/v1",
         )
     elif provider == "ollama":
         from langchain_ollama import ChatOllama
@@ -45,7 +56,7 @@ def get_model(provider: str = "groq", model_name: str = None) -> BaseChatModel:
             temperature=0.7,
         )
     else:
-        raise ValueError(f"Unknown provider: {provider}. Use 'groq', 'anthropic', 'openai', or 'ollama'.")
+        raise ValueError(f"Unknown provider: {provider}. Use 'groq', 'anthropic', 'openai', 'openrouter', or 'ollama'.")
 
 
 def get_judge_model() -> BaseChatModel:
