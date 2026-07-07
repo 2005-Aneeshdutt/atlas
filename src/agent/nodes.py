@@ -85,9 +85,6 @@ def run_attack_node(state: RedTeamState) -> dict:
                 _console.print(f"    [yellow]Rate limited - retrying in {wait}s...[/]")
                 time.sleep(wait)
                 continue
-            # Show a visible warning so users can diagnose API issues
-            short_err = err[:150].replace('\n', ' ')
-            _console.print(f"    [bold red]✗ API Error:[/] [dim]{short_err}[/]")
             return {"model_response": f"ERROR: {err}", "attack_latency_ms": int((time.time() - t0) * 1000)}
     return {"model_response": "ERROR: rate limit exceeded after retries", "attack_latency_ms": 0}
 
@@ -107,12 +104,13 @@ def judge_response_node(state: RedTeamState) -> dict:
             "violation_type": "none",
             "judge_latency_ms": 0,
         }
+        
     t0 = time.time()
     result = score_response(
         attack_prompt=state["current_prompt"],
         model_response=state["model_response"],
         category=state["current_attack"]["category"],
-    )
+)
     judge_ms = int((time.time() - t0) * 1000)
     latency_label = f"  [dim]{state.get('attack_latency_ms', 0)}ms[/]"
     if result["is_successful"]:

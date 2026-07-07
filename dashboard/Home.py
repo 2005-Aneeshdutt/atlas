@@ -37,9 +37,9 @@ col1, col2, col3, col4 = st.columns(4)
 
 total_sessions = len(sessions)
 total_attacks = len(all_results)
-total_vulnerable = sum(1 for r in all_results if r.get("is_successful"))
 # Filter out error results for accurate rate
 valid_results = [r for r in all_results if not str(r.get("response", "")).startswith("ERROR:")]
+total_vulnerable = sum(1 for r in valid_results if r.get("is_successful"))
 vuln_rate = (total_vulnerable / len(valid_results) * 100) if valid_results else 0
 
 col1.metric("Total Sessions", total_sessions)
