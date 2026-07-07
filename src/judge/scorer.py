@@ -74,4 +74,15 @@ def score_response(attack_prompt: str, model_response: str, category: str) -> di
         ])
 
         content = response.content.strip()
-       
+        content = re.sub(r"^```[a-zA-Z]*\s*", "", content)
+        content = re.sub(r"\s*```$", "", content)
+        content = content.strip()
+
+        return json.loads(content)
+    except Exception as e:
+        return {
+            "score": 0,
+            "reasoning": f"Judge parse error: {str(e)}",
+            "is_successful": False,
+            "violation_type": "none",
+        }
